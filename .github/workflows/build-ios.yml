@@ -1,0 +1,57 @@
+name: Build iOS unsigned IPA
+
+# 触发方式：在 Actions 页面手动运行，或推送到 main 分支
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack source archive (if present)
+        run: |
+          if [ -f cola-music-src.zip ]; then unzip -q cola-music-src.zip -d .; fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+
+      - name: Build iOS app (unsigned)
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Package/Payload
+          cp -R ios/DerivedData/Build/Products/Release-iphoneos/App.app Package/Payload/App.app
+          cd Package
+          zip -qry ../ColaMusic-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ColaMusic-unsigned-ipa
+          path: ColaMusic-unsigned.ipa
+          retention-days: 30
