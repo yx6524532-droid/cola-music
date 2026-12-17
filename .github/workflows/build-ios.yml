@@ -15,12 +15,12 @@ jobs:
 
       - name: Unpack source archive (if present)
         run: |
-          if [ -f cola-music-src.zip ]; then unzip -q cola-music-src.zip -d .; fi
+          if [ -f cola-music-src.zip ]; then unzip -q -o cola-music-src.zip -d .; fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
